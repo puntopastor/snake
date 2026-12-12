@@ -35,7 +35,13 @@ canvas{display:block}
 .bar button{flex:1;background:var(--panel);border:1px solid var(--line);color:var(--text);padding:13px 6px;border-radius:14px;font-size:14px;font-weight:700}
 .bar button.on{border-color:var(--neon);color:var(--neon)}
 .bar button:active{transform:scale(.97)}
-.hint{color:var(--muted);font-size:12px;margin-top:10px;text-align:center}
+.dpad{margin-top:12px;display:grid;grid-template-columns:repeat(3,76px);grid-template-rows:repeat(2,64px);gap:8px;justify-content:center}
+.dpad button{border:1px solid var(--line);border-radius:18px;background:linear-gradient(180deg,#16203a,var(--panel));color:var(--neon);font-size:28px;line-height:1;padding:0;touch-action:none;box-shadow:0 4px 0 #0a1020}
+.dpad button:active,.dpad button.p{transform:translateY(3px);box-shadow:0 1px 0 #0a1020;border-color:var(--neon);background:#12304a}
+.dpad .up{grid-column:2;grid-row:1}
+.dpad .left{grid-column:1;grid-row:2}
+.dpad .down{grid-column:2;grid-row:2}
+.dpad .right{grid-column:3;grid-row:2}
 </style>
 </head>
 <body>
@@ -57,7 +63,12 @@ canvas{display:block}
   <button id="btnWrap">🧱 Con muros</button>
   <button id="btnSound">🔊 Sonido</button>
 </div>
-<div class="hint">Desliza el dedo por la pantalla para girar</div>
+<div class="dpad" id="dpad">
+  <button class="up" data-d="0,-1" aria-label="Arriba">▲</button>
+  <button class="left" data-d="-1,0" aria-label="Izquierda">◀</button>
+  <button class="down" data-d="0,1" aria-label="Abajo">▼</button>
+  <button class="right" data-d="1,0" aria-label="Derecha">▶</button>
+</div>
 
 <script>
 (()=>{
@@ -97,7 +108,7 @@ const sTurn=()=>beep(300,.025,'sine',.03);
 /* ---------- sizing ---------- */
 function resize(){
   const top=document.querySelector('.top').offsetHeight;
-  const bar=document.querySelector('.bar').offsetHeight+document.querySelector('.hint').offsetHeight+24;
+  const bar=document.querySelector('.bar').offsetHeight+document.querySelector('.dpad').offsetHeight+24;
   const availW=Math.min(window.innerWidth-32,520);
   const availH=window.innerHeight-top-bar-60;
   size=Math.floor(Math.max(200,Math.min(availW,availH))/N)*N;
@@ -225,7 +236,7 @@ function setOverlay(kind,newBest){
   const o=$('overlay'),i=$('ovInner');
   if(!kind){o.classList.add('hide');return}
   o.classList.remove('hide');
-  if(kind==='ready')i.innerHTML=`<h2>🐍 Neon Snake</h2><p>Come, crece y no te choques.</p><p>Desliza el dedo para moverte.</p><div class="cta">TOCA PARA JUGAR</div>`;
+  if(kind==='ready')i.innerHTML=`<h2>🐍 Neon Snake</h2><p>Come, crece y no te choques.</p><p>Usa las flechas o desliza el dedo.</p><div class="cta">TOCA PARA JUGAR</div>`;
   if(kind==='pause')i.innerHTML=`<h2>⏸ Pausa</h2><div class="cta">TOCA PARA SEGUIR</div>`;
   if(kind==='over')i.innerHTML=`<h2>Game over</h2><p>Puntos: <b style="color:var(--text)">${score}</b></p>${newBest?'<p style="color:var(--neon)">🏆 ¡Nuevo récord!</p>':''}<div class="cta">OTRA VEZ</div>`;
 }
@@ -267,6 +278,17 @@ document.addEventListener('touchmove',e=>{
 },{passive:false});
 document.addEventListener('touchend',()=>{tracking=false},{passive:true});
 document.addEventListener('gesturestart',e=>e.preventDefault());
+$('dpad').addEventListener('pointerdown',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  e.preventDefault();
+  const [dx,dy]=b.dataset.d.split(',').map(Number);
+  b.classList.add('p');turn(dx,dy);
+  if(ac&&ac.state==='suspended')ac.resume();
+});
+['pointerup','pointercancel','pointerleave'].forEach(ev=>$('dpad').addEventListener(ev,e=>{
+  const b=e.target.closest&&e.target.closest('button');if(b)b.classList.remove('p');
+}));
+$('dpad').addEventListener('contextmenu',e=>e.preventDefault());
 window.addEventListener('keydown',e=>{
   const m={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]}[e.key];
   if(m){e.preventDefault();
